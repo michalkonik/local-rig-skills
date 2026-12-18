@@ -1,78 +1,41 @@
 # local-rig-skills
 
-Four agent skills for work that local models do badly when you only prompt them: web research with citations, onion-site research through Tor, YouTube transcripts, and a summary of a transcript that replaces watching it.
+Reusable, open-source **Agent Skills** (`SKILL.md` format) for running local LLMs, diagnosing AMD Radeon (ROCm / Vulkan) rigs, benchmarking OpenAI-compatible servers, and doing local-first research.
 
-A skill is a folder with a `SKILL.md` (when to use it, the steps, the reply shape) and a script that does the mechanical part. The model follows the file. It does not have to invent the procedure.
+Works with **Claude Code**, **Antigravity CLI**, **Hermes Agent**, **OpenClaw**, **Cursor**, and any agent that reads `SKILL.md` directories. Zero cloud API keys, zero hardcoded personal paths.
 
-Nothing in this repo is an account, a secret, or one person's machine. The commands inside the skills use `~/Desktop/github_repos/local-rig-skills`. Clone it there, or change that path in the four `SKILL.md` files if you put the repo somewhere else.
-
-## Skills
-
-| Skill | Use it when |
-|---|---|
-| `/find-in-internet` | You want a sourced answer from the public web. Several queries, the best pages read, disagreements kept. |
-| `/find-in-dark-web` | You want public `.onion` results through a local Tor proxy. Legitimate research only. Refuses illegal content. |
-| `/transcript-youtube-video` | You want a full transcript as Markdown with `[mm:ss]` timestamps. Captions first, local Whisper if there are none. A video you keep goes in the videos-transcriptions repo next to this clone. |
-| `/summarize-transcript` | You have a transcript and want the talk instead of the wording. A kept video's summary follows that repo's README. |
-
-Generated index: [INDEX.md](INDEX.md). House format for a new skill: [reference/skill-format.md](reference/skill-format.md).
-
-## Install
+## Quick Install
 
 ```bash
-git clone https://github.com/michalkonik/local-rig-skills.git ~/Desktop/github_repos/local-rig-skills
+git clone https://github.com/michalkonik/local-rig-skills.git ~/.agents/skills/local-rig-skills
 ```
 
-Python 3 is enough for the research and notes skills. `/find-in-dark-web` needs Tor listening on `127.0.0.1:9050` (`tor`, or `tor@default`). `/transcript-youtube-video` needs `ffmpeg` and creates its own `yt-dlp` venv on first use. Whisper is optional: an OpenAI-compatible server at `http://127.0.0.1:8001/v1` (Speaches does this). Captions work without it.
+Or copy individual skill folders from [`skills/`](skills/) into `~/.agents/skills/` or `~/.claude/skills/`.
 
-### OpenClaw
+## Included Skills
 
-Add the skills directory to `skills.load.extraDirs` in `~/.openclaw/openclaw.json`:
+### Local LLM & AMD Rig Engineering
+| Skill | What it does | File |
+|---|---|---|
+| `/amd-gpu-diagnostics` | Map HIP ↔ Vulkan ↔ PCIe bus indices (catching iGPU traps), detect silent `amdgpu` VRAM→GTT eviction, verify kernel flags & OverDrive clocks | [SKILL.md](skills/amd-gpu-diagnostics/SKILL.md) |
+| `/benchmark-local-llm` | Run reproducible vendor-sampled streaming decode & 16K+ code benchmarks with one-variable-at-a-time A/B comparisons | [SKILL.md](skills/benchmark-local-llm/SKILL.md) |
+| `/smoke-test-openai-server` | Validate any local OpenAI-compatible endpoint across 4 gates: answer, tool calling, streaming SSE, and vision | [SKILL.md](skills/smoke-test-openai-server/SKILL.md) |
+| `/safe-linux-system-change` | Backup → dry-run → apply → verify → exact undo workflow for Linux system/service changes | [SKILL.md](skills/safe-linux-system-change/SKILL.md) |
 
-```json
-"extraDirs": [
-  "/home/you/Desktop/github_repos/local-rig-skills/skills"
-]
-```
+### Local Research & Media
+| Skill | What it does | File |
+|---|---|---|
+| `/find-in-internet` | Multi-query web research with cross-checking, page reads, and dated URL citations | [SKILL.md](skills/find-in-internet/SKILL.md) |
+| `/find-in-dark-web` | Anonymous public `.onion` search through a local Tor SOCKS5 proxy (DuckDuckGo onion + Ahmia) | [SKILL.md](skills/find-in-dark-web/SKILL.md) |
+| `/transcript-youtube-video` | Extract timestamped `[mm:ss]` Markdown YouTube transcripts via captions or local Whisper | [SKILL.md](skills/transcript-youtube-video/SKILL.md) |
+| `/summarize-transcript` | Distill transcripts into thesis, ranked `[mm:ss]` takeaways, action items, claims to verify, and skip map | [SKILL.md](skills/summarize-transcript/SKILL.md) |
 
-Restart is usually unnecessary. Check with `openclaw skills list`.
+> Looking for deep AMD Radeon inference tuning? Clone [**amd-inference-optimization-playbook**](https://github.com/michalkonik/amd-inference-optimization-playbook) directly as a skill too!
 
-### Hermes
+## Related Repositories
 
-In `~/.hermes/config.yaml`, under `skills:`:
+- [**amd-inference-optimization-playbook**](https://github.com/michalkonik/amd-inference-optimization-playbook) — Field-tested AMD RDNA 4 (`gfx1201`) inference optimization playbook + agent skill
+- [**local-rig-tools**](https://github.com/michalkonik/local-rig-tools) — MCP server with human-approved `sudo`, GPU widget, `amd-gpu-map`, `vram-bw-sweep`
+- [**local-llm-perf-bench**](https://github.com/michalkonik/local-llm-perf-bench) — Engine-neutral streaming LLM benchmark suite
 
-```yaml
-external_dirs:
-  - ~/Desktop/github_repos/local-rig-skills/skills
-```
-
-External directories are read-only. Hermes will not write back into this repo.
-
-### Open WebUI and llama.cpp
-
-If you already run this project's sync tools (Open WebUI on port 3000 and llama-swap):
-
-```bash
-python3 bin/sync_skills.py
-```
-
-That validates every `SKILL.md`, refreshes `INDEX.md`, and publishes one native skill plus a `/skill-name` prompt-menu entry. Without those tools, point the model at `skills/<name>/SKILL.md` yourself. A message that starts with `/find-in-internet` is the whole interface.
-
-## Use one
-
-Ask normally ("what changed in llama.cpp this month?") or start the message with the command:
-
-```text
-/transcript-youtube-video https://www.youtube.com/watch?v=...
-/summarize-transcript ~/Documents/transcripts/that-video.md
-```
-
-The model is supposed to run the script in the skill, then answer in the shape at the bottom of the file. Check the "Before you finish" list if a reply has no URLs, no timestamps, or a pasted transcript that should have been a file.
-
-## Add a skill
-
-Copy the shape in [reference/skill-format.md](reference/skill-format.md). One folder, one `SKILL.md`, scripts beside it. Front matter is a single `name` and a single-line `description` that starts with "Use when". Keep the file under 10k characters. Then `python3 bin/sync_skills.py --check`.
-
-## License
-
-[MIT](LICENSE).
+MIT License — see [LICENSE](LICENSE).
