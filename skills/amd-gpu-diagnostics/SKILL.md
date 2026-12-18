@@ -1,6 +1,6 @@
 ---
 name: amd-gpu-diagnostics
-description: Diagnose AMD Radeon (ROCm / Vulkan) multi-GPU LLM rigs on Linux — map HIP vs Vulkan vs PCIe bus indices (catching iGPU traps), detect silent amdgpu VRAM-to-GTT eviction, verify Large BAR and kernel flags (iommu=pt, pcie_aspm=off, amdgpu.runpm=0), and check OverDrive clocks/thermals. Use when an AMD GPU rig is slow, hanging, or misbehaving during local LLM inference.
+description: Diagnose AMD Radeon (ROCm / Vulkan) multi-GPU LLM rigs on Linux — map HIP vs Vulkan vs PCIe indices (catching iGPU traps), detect silent amdgpu GTT eviction, verify kernel flags (iommu=pt, pcie_aspm=off, amdgpu.runpm=0) and OverDrive clocks.
 ---
 
 # AMD GPU Diagnostics (ROCm / Vulkan)
